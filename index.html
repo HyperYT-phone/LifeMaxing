@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14251f">
+<meta name="description" content="A simple daily food, workout, study and routine tracker.">
+<link rel="manifest" href="manifest.webmanifest">
+<title>LifeMax Tracker</title>
+<style>
+:root{--bg:#f4f6f2;--card:#fff;--ink:#18231f;--muted:#68766f;--line:#e2e9e3;--green:#245c45;--soft:#e9f2ec;--gold:#f4edda}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:#14251f;color:white;padding:22px 18px 18px;position:sticky;top:0;z-index:2}
+h1{font-size:25px;margin:0 0 3px}header p{margin:0;color:#c9d8cf;font-size:13px}
+main{max-width:760px;margin:auto;padding:16px 14px 40px}
+.tabs{display:flex;gap:7px;overflow:auto;padding:4px 0 13px;position:sticky;top:95px;background:var(--bg);z-index:1}
+.tab{border:1px solid var(--line);background:white;border-radius:999px;padding:9px 14px;white-space:nowrap;font-weight:650;color:var(--muted)}
+.tab.active{background:var(--green);color:white;border-color:var(--green)}
+.panel{display:none}.panel.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;margin:0 0 12px;box-shadow:0 2px 8px #10271a08}
+h2{font-size:19px;margin:0 0 10px}h3{font-size:15px;margin:0 0 8px}
+.sub{color:var(--muted);font-size:13px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.progress{height:9px;background:#e8eee9;border-radius:20px;overflow:hidden;margin:10px 0}
+.progress span{display:block;height:100%;background:#39835d;width:0%;transition:width .2s}
+.item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-top:1px solid #edf1ed}
+.item:first-of-type{border-top:0}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--green);flex:none;margin:1px 0 0}
+.item label{flex:1}
+.item small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+select,button{font:inherit}
+select{border:1px solid var(--line);border-radius:10px;padding:9px;background:white;color:var(--ink)}
+button.action{border:0;border-radius:10px;padding:10px 13px;background:var(--green);color:white;font-weight:650}
+button.secondary{background:var(--soft);color:var(--green)}
+.meal{padding:10px 0;border-top:1px solid #edf1ed}.meal:first-of-type{border-top:0}
+.meal b{display:block;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.meal div{margin-top:3px}
+.time{font-variant-numeric:tabular-nums;font-weight:700;color:var(--green);min-width:105px}
+.routine{display:flex;gap:12px;padding:9px 0;border-top:1px solid #edf1ed}.routine:first-of-type{border-top:0}
+.note{background:var(--gold);border-radius:12px;padding:11px 12px;font-size:13px;color:#66552a}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
+@media(min-width:600px){main{padding-top:20px}.tabs{top:91px}}
+</style>
+</head>
+<body>
+<header><h1>LifeMax Tracker</h1><p>Small habits. Strong foundations.</p></header>
+<main>
+<div class="row" style="margin-bottom:8px">
+ <div><div class="sub">TODAY'S PLAN</div><strong id="todayLabel"></strong></div>
+ <input id="datePick" type="date" aria-label="Choose date">
+</div>
+<nav class="tabs">
+ <button class="tab active" data-tab="today">Today</button>
+ <button class="tab" data-tab="food">Food</button>
+ <button class="tab" data-tab="workout">Workout</button>
+ <button class="tab" data-tab="routine">Routine</button>
+</nav>
+<section id="today" class="panel active">
+ <div class="card">
+  <div class="row"><h2>Daily progress</h2><strong id="totalText">0%</strong></div>
+  <div class="progress"><span id="totalBar"></span></div>
+  <div class="sub" id="totalCount">0 of 0 habits complete</div>
+ </div>
+ <div class="card"><h2>Today's food</h2><div id="todayMeals"></div></div>
+ <div class="card"><h2>Today's movement</h2><div id="todayWorkout"></div></div>
+ <div class="card"><h2>Daily essentials</h2><div id="todayHabits"></div></div>
+ <div class="note">At 13, prioritize growth, enough food, recovery and 8–10 hours of sleep. No calorie restriction or rushed body changes.</div>
+</section>
+<section id="food" class="panel">
+ <div class="card">
+  <div class="row"><h2>14-day food plan</h2><select id="foodDay" aria-label="Choose meal-plan day"></select></div>
+  <p class="sub">Tick each meal when you've eaten it. Tuesday is vegetarian.</p>
+  <div id="foodList"></div>
+ </div>
+ <div class="card"><h3>Flexible snacks</h3><p>Fruit + milk · curd · roasted chana · paneer sandwich · nuts · boiled egg (not Tuesday)</p><p class="sub">Eat enough to feel comfortably satisfied; add snacks when hungry.</p></div>
+</section>
+<section id="workout" class="panel">
+ <div class="card">
+  <div class="row"><h2>Workout checklist</h2><span class="sub" id="workoutType"></span></div>
+  <div id="workoutList"></div>
+  <p class="sub" id="workoutTip"></p>
+ </div>
+ <div class="card"><h3>Safety & progression</h3><p class="sub">Warm up first, use controlled form, stop if something hurts, and don't train to exhaustion. Keep at least a day between strength sessions. Ask an adult to check your pull-up bar and band setup.</p></div>
+</section>
+<section id="routine" class="panel">
+ <div class="card">
+  <h2>Daily routine</h2>
+  <p class="sub">Same core timings every day. Evening study and trading blocks can shift around tuition; never cut sleep to fit them in.</p>
+  <div id="routineList"></div>
+ </div>
+ <div class="card"><h3>Tuition-day adjustment</h3><p class="sub">If tuition ends at 6 PM: snack/rest 6:00, workout or recovery 6:20, study 7:20, learning 8:20, dinner 9:05, wind down 9:30.</p><p class="sub">If tuition ends at 7 PM: snack/rest 7:00, short workout or recovery 7:20, dinner 8:00, study 8:25. Do financial learning earlier or on a free day if needed. Protect your bedtime.</p></div>
+</section>
+<footer>Progress saves on this device. Not a medical or financial advice app.</footer>
+</main>
+<script>
+const meals=[
+["Paneer paratha + curd","Roti, dal, mixed vegetables + curd","Egg bhurji + roti + salad"],
+["Besan chilla + paneer","Rajma chawal + curd","Soy chunk curry + roti"],
+["Boiled eggs + whole-wheat toast + banana","Roti, egg curry + vegetables","Dal khichdi + curd + vegetables"],
+["Vegetable poha + peanuts + milk","Chicken curry + roti + vegetables","Paneer bhurji + roti"],
+["Masala omelette + whole-wheat bread","Chole + rice + curd","Vegetable pulao + raita + boiled eggs"],
+["Idli + sambar","Egg pulao + raita","Chicken curry + roti + vegetables"],
+["Paneer vegetable sandwich + milk","Dal makhani + roti + salad","Egg curry + rice + vegetables"],
+["Vegetable oats upma + curd","Egg curry + roti + vegetables","Paneer rice bowl + dal"],
+["Moong dal chilla + curd","Kadhi pakora + rice + vegetables","Paneer tikka + roti + dal"],
+["Egg sandwich + milk","Chicken rice bowl + vegetables","Dal tadka + roti + paneer"],
+["Vegetable besan cheela + curd","Rajma + roti + salad","Egg bhurji + vegetable pulao"],
+["Aloo paratha + boiled eggs + curd","Paneer curry + rice + vegetables","Dal + roti + mixed vegetables"],
+["Dosa + sambar","Chicken curry + rice + curd","Egg and vegetable wrap + raita"],
+["Paneer uttapam + sambar","Dal chawal + paneer sabzi","Homemade chicken and vegetable soup + roti"]
+];
+const workouts={
+ A:{title:"Strength A — upper body + core",items:["Easy warm-up — 5 minutes","Incline push-ups — 2 × 6–10","Knee push-ups — 2 × 5–8","Resistance-band rows — 2 × 10–12","Dead bugs — 2 × 8 each side","Plank — 2 × 15–25 seconds"],tip:"Use a high, sturdy incline. Stop each set while you can still keep good form."},
+ B:{title:"Strength B — lower body + core",items:["Easy warm-up — 5 minutes","Bodyweight squats — 2 × 10","Glute bridges — 2 × 12","Bird dogs — 2 × 8 each side","Reverse lunges — 2 × 6 each leg","Calf raises — 2 × 12"],tip:"Move slowly and comfortably. Use a wall or chair for balance if needed."},
+ C:{title:"Cardio + calisthenics",items:["Easy warm-up — 5 minutes","Comfortable skipping or brisk walk — 5–8 minutes with breaks","Band rows — 2 × 8–10","Incline push-ups — 2 × 5–8","Light shadowboxing — 5 minutes","Cool-down — 3–5 minutes"],tip:"Keep cardio conversational. Replace skipping with walking if it feels uncomfortable."},
+ R:{title:"Recovery + mobility",items:["Easy walk or relaxed movement — 10 minutes","Pelvic tilts — 10 reps","Gentle hip-flexor stretch — 20 sec each side","Bird dogs — 8 each side","Comfortable breathing / relax"],tip:"No hard training today. Mobility should feel gentle, never painful."},
+ Rest:{title:"Rest day",items:["Take a rest day","Optional easy walk or enjoyable play","Eat regular meals and hydrate"],tip:"Rest is part of getting stronger. No make-up workout needed."}
+};
+const schedule=["A","R","B","R","A","C","Rest","B","R","A","R","B","C","Rest"];
+const routine=[
+["6:30 AM","Wake up, water, daylight"],
+["6:40 AM","Wash, brush and get ready"],
+["6:55–7:10 AM","Breakfast"],
+["7:25 AM","School"],
+["10:10 AM","Fruit break + snack if hungry"],
+["11:40 AM","Lunch"],
+["3:00 PM","Get home, snack and relax"],
+["4:00–7:00 PM","Tuition (according to that day's schedule)"],
+["After tuition","Snack, then planned workout or recovery"],
+["Evening","Study — protect at least 1 focused hour"],
+["Flexible learning","Financial education / paper-market learning, only if it doesn't delay sleep"],
+["Dinner","Regular balanced dinner with family"],
+["Before bed","Prepare school bag, brush teeth, gentle skin care, screens down"],
+["9:50–10:15 PM","Bedtime target; aim for 8–10 hours of sleep"]
+];
+const essential=["Breakfast","School lunch","Dinner","Water regularly through the day","Study at least 1 hour","Financial learning / market education (optional on busy days)","Workout or recovery according to plan","Gentle mobility if comfortable","Morning and evening dental care","Night wind-down and enough sleep"];
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+const localDate=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+let selected=localDate(new Date());
+const key=(date,section)=>`lifemax:${date}:${section}`;
+function load(date,section){try{return JSON.parse(localStorage.getItem(key(date,section))||"{}")}catch(e){return {}}}
+function save(date,section,obj){localStorage.setItem(key(date,section),JSON.stringify(obj));render()}
+function dayIndex(date){const d=new Date(date+"T12:00:00");const start=new Date(d.getFullYear(),0,1);return Math.floor((d-start)/86400000)%14}
+function addCheck(container,section,items,subtexts=[]){
+ const state=load(selected,section);container.innerHTML="";
+ items.forEach((item,i)=>{const div=document.createElement("div");div.className="item";const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!state[i];cb.id=section+i;cb.addEventListener("change",()=>{const s=load(selected,section);s[i]=cb.checked;localStorage.setItem(key(selected,section),JSON.stringify(s));render()});const label=document.createElement("label");label.htmlFor=cb.id;label.textContent=item;if(subtexts[i]){const small=document.createElement("small");small.textContent=subtexts[i];label.appendChild(small)}div.append(cb,label);container.appendChild(div)})
+}
+function render(){
+ const d=new Date(selected+"T12:00:00");$("todayLabel").textContent=d.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});$("datePick").value=selected;
+ const idx=dayIndex(selected),day=idx+1;const m=meals[idx];
+ $("todayMeals").innerHTML=["Breakfast","Lunch","Dinner"].map((n,i)=>`<div class="meal"><b>${n}</b><div>${m[i]}</div></div>`).join("");
+ const w=workouts[schedule[idx]];$("workoutType").textContent=w.title;$("todayWorkout").innerHTML=`<div class="sub">${w.title}</div>`;
+ addCheck($("todayWorkout"),"workout",w.items);$("workoutTip").textContent=w.tip;
+ addCheck($("todayHabits"),"habits",essential);
+ const fday=$("foodDay");if(!fday.options.length){for(let i=1;i<=14;i++){const o=document.createElement("option");o.value=i-1;o.textContent=`Day ${i}`;fday.appendChild(o)}}
+ fday.value=idx;renderFood();
+ $("routineList").innerHTML=routine.map(([t,v])=>`<div class="routine"><div class="time">${t}</div><div>${v}</div></div>`).join("");
+ const a=load(selected,"habits"),b=load(selected,"workout"),c=load(selected,"food");const total=essential.length+w.items.length+3;const count=Object.values(a).filter(Boolean).length+Object.values(b).filter(Boolean).length+Object.values(c).filter(Boolean).length;$("totalText").textContent=Math.round(count/total*100)+"%";$("totalBar").style.width=Math.min(100,count/total*100)+"%";$("totalCount").textContent=`${count} of ${total} checklist items complete`;
+}
+function renderFood(){const idx=Number($("foodDay").value);const food=meals[idx];const state=load(selected,"food");$("foodList").innerHTML="";food.forEach((v,i)=>{const div=document.createElement("div");div.className="item";const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!state[i];cb.id="food"+i;cb.addEventListener("change",()=>{const s=load(selected,"food");s[i]=cb.checked;localStorage.setItem(key(selected,"food"),JSON.stringify(s));render()});const lab=document.createElement("label");lab.htmlFor=cb.id;lab.innerHTML=`<b>${["Breakfast","Lunch","Dinner"][i]}</b><small>${v}</small>`;div.append(cb,lab);$("foodList").appendChild(div)})}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab))}));
+$("datePick").addEventListener("change",e=>{selected=e.target.value||localDate(new Date());render()});$("foodDay").addEventListener("change",renderFood);
+render();
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script>
+</body></html>
