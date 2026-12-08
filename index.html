@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#15251f">
+<title>LifeMax Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#f4f7f4;--card:#fff;--ink:#17231d;--muted:#68766e;--accent:#276749;--line:#e2e9e3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:#15251f;color:white;padding:22px 18px 18px}header h1{margin:0;font-size:24px}header p{margin:5px 0 0;color:#d5e2d9;font-size:13px}
+main{max-width:760px;margin:auto;padding:14px 14px 90px}.tabs{display:flex;gap:7px;overflow:auto;margin:12px 0}
+.tabs button{border:0;border-radius:12px;padding:10px 14px;background:#e5ece6;color:var(--ink);font-weight:650;white-space:nowrap}
+.tabs button.active{background:var(--accent);color:white}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #18332208}
+h2{font-size:19px;margin:0 0 12px}h3{font-size:16px;margin:14px 0 8px}
+.muted{color:var(--muted);font-size:13px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+input[type=date],input[type=text],select{padding:10px;border:1px solid #cbd7ce;border-radius:10px;font:inherit;background:white}
+.progress{height:9px;background:#e6eee8;border-radius:20px;overflow:hidden;margin:10px 0}.bar{height:100%;background:#3a8b60;width:0%}
+.item{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.item input{width:19px;height:19px;margin-top:2px;accent-color:var(--accent)}.item label{flex:1}
+.tag{font-size:12px;color:#315e43;background:#e9f4ec;border-radius:20px;padding:4px 8px}
+button.action{background:var(--accent);color:white;border:0;padding:10px 14px;border-radius:10px;font-weight:650}
+.small{font-size:12px}.hidden{display:none!important}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<header><h1>LifeMax Tracker</h1><p>Food • Workout • Daily routine • 14-day plan</p></header>
+<main>
+ <div class="card">
+  <div class="row"><div><strong id="dayLabel">Plan Day 1 of 14</strong><div class="muted" id="dateLabel"></div></div><input id="datePick" type="date" aria-label="Choose tracking date"></div>
+  <div class="progress"><div class="bar" id="progressBar"></div></div>
+  <div class="muted" id="progressText">0% complete</div>
+ </div>
+ <nav class="tabs">
+  <button class="active" data-tab="today">Today</button><button data-tab="food">Food</button><button data-tab="workout">Workout</button><button data-tab="routine">Routine</button>
+ </nav>
+ <section id="today" class="tab">
+  <div class="card"><h2>Today's overview</h2><div id="todayOverview"></div></div>
+  <div class="card"><h2>Today's checklist</h2><div id="todayChecks"></div></div>
+ </section>
+ <section id="food" class="tab hidden">
+  <div class="card"><div class="row"><h2>Food checklist</h2><span class="tag" id="foodDayTag">Day 1</span></div>
+   <p class="muted">Choose a balanced option that is available at home. Portions can vary with appetite and growth; no calorie or high-protein target is needed.</p>
+   <div id="foodList"></div>
+  </div>
+ </section>
+ <section id="workout" class="tab hidden">
+  <div class="card"><h2>Beginner workout</h2><p class="muted">Do strength sessions about 3 days a week, with easy walking, mobility or rest on other days. Stop if anything hurts.</p><div id="workoutList"></div></div>
+  <div class="card"><h3>Progression reminder</h3><p>Start with wall or incline push-ups, supported hangs and band rows. Build gradually with good technique—there is no deadline for a full push-up or pull-up.</p></div>
+ </section>
+ <section id="routine" class="tab hidden">
+  <div class="card"><h2>Plan settings</h2><label for="startDate"><strong>14-day plan start date</strong></label><p class="muted">Set the date that should count as Day 1. Default: 7 December 2026.</p><input id="startDate" type="date"><button class="action" id="saveStart" style="margin-left:8px">Save start date</button><p class="muted" id="saveMessage"></p></div>
+  <div class="card"><h2>Daily routine</h2><p class="muted">Adjust around your tuition days. Protect 8–10 hours of sleep; shorten optional activities rather than staying up late.</p><div id="routineList"></div></div>
+  <div class="card"><h3>Learning time</h3><p>Study for at least 1 hour (aim for 1.5 hours when practical). Trading time should be learning-only: basics, financial literacy and paper practice—no real-money trading or leverage.</p></div>
+ </section>
+ <footer>Your progress is saved on this device/browser. If you clear browser data or switch devices, it may not carry over.</footer>
+</main>
+<script>
+const DEFAULT_START = "2026-12-07";
+const foodPlan = [
+ ["Eggs or paneer with toast/roti","Dal, rice/roti, vegetables and curd","Fruit + milk or roasted chana","Paneer/chicken/soy with roti and vegetables"],
+ ["Milk + oats and banana","Rajma rice with salad/curd","Fruit + handful of nuts","Egg bhurji or paneer bhurji with roti"],
+ ["Besan chilla with curd","Chole, roti and vegetables","Milk + banana","Dal khichdi with curd and vegetables"],
+ ["Egg sandwich or paneer sandwich","Chicken or soy curry with rice and vegetables","Roasted chana + fruit","Dal, roti and curd"],
+ ["Poha with peanuts and milk","Rajma/chole with rice and salad","Curd + fruit","Egg curry or paneer with roti"],
+ ["Idli/sambar or dosa/sambar","Dal, roti, vegetables and curd","Milk + nuts","Chicken/soy/paneer with rice and vegetables"],
+ ["Oats or daliya with milk","Paneer/egg roll with vegetables","Fruit + roasted chana","Vegetable pulao with raita and dal"],
+ ["Eggs or paneer with toast","Chole rice with curd","Banana + milk","Dal, roti and seasonal vegetables"],
+ ["Upma with peanuts and curd","Rajma with rice and salad","Fruit + nuts","Chicken/paneer/soy with roti"],
+ ["Besan chilla + milk","Dal, rice, vegetables and curd","Roasted chana + fruit","Egg bhurji/paneer bhurji with roti"],
+ ["Oats with milk and fruit","Chole with roti and vegetables","Curd + banana","Khichdi, curd and vegetables"],
+ ["Egg sandwich or paneer sandwich","Chicken/soy curry with rice","Milk + fruit","Dal, roti, vegetables and curd"],
+ ["Poha with peanuts + curd","Rajma rice and salad","Fruit + nuts","Paneer/egg curry with roti"],
+ ["Idli/sambar or paratha with curd","Dal, roti, vegetables and curd","Milk + roasted chana","Vegetable pulao with paneer/soy/egg"]
+];
+const workout = [
+ "Warm-up: 5 minutes easy movement",
+ "Incline or wall push-ups: 2 sets of 5–8",
+ "Resistance-band rows: 2 sets of 8–12",
+ "Bodyweight squats: 2 sets of 8–12",
+ "Glute bridges: 2 sets of 10",
+ "Dead bugs or bird dogs: 2 easy sets",
+ "Cool-down: gentle stretches"
+];
+const routine = [
+ ["6:30 AM","Wake up, wash and get ready"],
+ ["7:10 AM","Breakfast if time; take water"],
+ ["7:25 AM","School"],
+ ["10:10 AM","Fruit break"],
+ ["11:40 AM","Lunch"],
+ ["3:00 PM","Home, snack and unwind"],
+ ["4:00–6:00/7:00 PM","Tuition on scheduled days"],
+ ["After tuition","Workout on 3 days/week, or easy walk/mobility"],
+ ["Evening","Study 1–1.5 hours; finish homework"],
+ ["45 minutes if practical","Financial learning only / paper practice; skip if busy"],
+ ["9:00–10:00 PM","Dinner"],
+ ["By about 10:00 PM","Wind down and aim for 8–10 hours of sleep"]
+];
+let startDate = localStorage.getItem("lm_start_date") || DEFAULT_START;
+const localDate = d => {const x=new Date(d);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`};
+const today = localDate(new Date());
+let selected = today < startDate ? startDate : today;
+const key = (date,part) => `lm_${date}_${part}`;
+const getChecks = (date,part,count) => {try{return JSON.parse(localStorage.getItem(key(date,part)))||Array(count).fill(false)}catch{return Array(count).fill(false)}};
+const saveChecks = (date,part,a) => localStorage.setItem(key(date,part),JSON.stringify(a));
+function dayIndex(date){const d=new Date(date+"T12:00:00"),s=new Date(startDate+"T12:00:00");const diff=Math.floor((d-s)/86400000);return Math.max(0,diff)%14}
+function renderChecklist(target,items,part){const arr=getChecks(selected,part,items.length),el=document.getElementById(target);el.innerHTML="";items.forEach((item,i)=>{const div=document.createElement("div");div.className="item";const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!arr[i];cb.id=part+i;cb.addEventListener("change",()=>{arr[i]=cb.checked;saveChecks(selected,part,arr);renderAll()});const label=document.createElement("label");label.htmlFor=cb.id;label.textContent=item;div.append(cb,label);el.append(div)})}
+function renderFood(){const idx=dayIndex(selected),items=foodPlan[idx];document.getElementById("foodDayTag").textContent=`Day ${idx+1}`;renderChecklist("foodList",items.map((x,i)=>["Breakfast: ","Lunch: ","Snack: ","Dinner: "][i]+x),"food")}
+function renderWorkout(){renderChecklist("workoutList",workout,"workout")}
+function renderRoutine(){const el=document.getElementById("routineList");el.innerHTML="";routine.forEach(([time,task])=>{const div=document.createElement("div");div.className="item";const strong=document.createElement("strong");strong.style.minWidth="135px";strong.textContent=time;const span=document.createElement("span");span.textContent=task;div.append(strong,span);el.append(div)})}
+function renderAll(){const idx=dayIndex(selected);document.getElementById("datePick").value=selected;document.getElementById("dayLabel").textContent=`Plan Day ${idx+1} of 14`;document.getElementById("dateLabel").textContent=new Date(selected+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});renderChecklist("todayChecks",["Eat regular meals and snacks","Drink water through the day","Complete planned movement or take a recovery day","Study for at least 1 hour","Wind down in time for enough sleep"],"daily");const all=[...getChecks(selected,"daily",5),...getChecks(selected,"food",4),...getChecks(selected,"workout",workout.length)];const done=all.filter(Boolean).length,pct=Math.round(done/all.length*100);document.getElementById("progressBar").style.width=pct+"%";document.getElementById("progressText").textContent=`${pct}% complete • ${done}/${all.length} checked`;document.getElementById("todayOverview").textContent=`Your food plan is Day ${idx+1}. Keep today balanced and flexible.`;renderFood();renderWorkout();renderRoutine()}
+document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab))}));
+document.getElementById("datePick").addEventListener("change",e=>{if(e.target.value){selected=e.target.value;renderAll()}});
+document.getElementById("startDate").value=startDate;
+document.getElementById("saveStart").addEventListener("click",()=>{const v=document.getElementById("startDate").value;if(!v)return;startDate=v;localStorage.setItem("lm_start_date",v);if(selected<startDate)selected=startDate;document.getElementById("saveMessage").textContent="Saved. Your selected date is now Day 1 of the new cycle.";renderAll()});
+renderAll();
+</script>
+</body></html>
